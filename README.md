@@ -52,6 +52,10 @@ To re-enable it on another fork: **Settings → Pages → Build and deployment**
 - [wiki diff PNG](https://github.com/ppy/osu-wiki/tree/master/wiki/shared/diff) — official 16×16 tier icons (osu! wiki)
 - [osu-resources](https://github.com/ppy/osu-resources) — osu! artwork
 
+## AI disclosure
+
+This project was built with AI assistance: the code, icon rendering, colour lookup logic, UI text and README were largely drafted by an AI coding agent, then reviewed and published by the repository owner.
+
 ## License
 
 - **Original code** in this repository (UI, canvas rendering and export logic in `index.html`) is licensed under the [MIT License](LICENSE).

@@ -52,6 +52,10 @@
 - [wiki diff PNG](https://github.com/ppy/osu-wiki/tree/master/wiki/shared/diff) — 官方 16×16 等第圖示（osu! wiki）
 - [osu-resources](https://github.com/ppy/osu-resources) — osu! 美術素材
 
+## AI 開發聲明
+
+本專案在 AI 協助下開發：程式碼、圖示繪製、顏色換算邏輯、介面文字與 README 主要由 AI 程式代理起草，並由倉庫擁有者檢視後發佈。
+
 ## 授權
 
 - 本倉庫**原創程式碼**（`index.html` 中的介面、canvas 繪製與輸出邏輯）採用 [MIT License](LICENSE)。
