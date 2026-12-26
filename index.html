@@ -1,0 +1,912 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>osu! 難度圖示產生器</title>
+<style>
+  :root {
+    --bg: #1d1c19;
+    --card: #2a2823;
+    --card2: #32302a;
+    --line: #45423a;
+    --fg: #f1eee7;
+    --muted: #a39d90;
+    --accent: #ff66aa;
+    --accent2: #4ebfff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font: 14px/1.5 "Segoe UI", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+  }
+  main { max-width: 860px; margin: 0 auto; padding: 28px 18px 60px; }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  .sub { margin: 0 0 20px; color: var(--muted); }
+  .topbar { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin: 0 0 20px; }
+  .topbar h1 { margin: 0 0 6px; }
+  .topbar .sub { margin: 0; }
+  #langBtns { flex: none; }
+  #langBtns button { padding: 4px 10px; font-size: 13px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .row:last-child { margin-bottom: 0; }
+  .label { width: 82px; color: var(--muted); flex: none; }
+  .seg { display: flex; flex-wrap: wrap; gap: 6px; }
+  button {
+    font: inherit;
+    color: var(--fg);
+    background: var(--card2);
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    padding: 6px 11px;
+    cursor: pointer;
+  }
+  button:hover { border-color: #777264; }
+  button.active { border-color: var(--accent); background: #3c2a33; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #1c0b14; font-weight: 600; }
+  button:disabled { opacity: .5; cursor: default; }
+  #starPanel, #tierPanel { display: none; }
+  #starPanel.on, #tierPanel.on { display: block; }
+  #starPanel { margin: 0 0 4px; }
+  #tierPanel { margin: 0 0 12px 92px; }
+  html[lang="en"] .label { width: 104px; }
+  html[lang="en"] #tierPanel { margin-left: 114px; }
+  #starPanel .row { margin-bottom: 8px; }
+  #srNumber {
+    width: 96px; font: inherit; font-weight: 700; font-size: 16px; color: var(--fg);
+    background: var(--card2); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px;
+  }
+  #srRange { flex: 1; min-width: 160px; max-width: 420px; accent-color: var(--accent); }
+  #spectrumCanvas { display: block; width: 100%; height: auto; margin: 2px 0 6px; cursor: pointer; touch-action: none; user-select: none; }
+  #srInfo { display: block; color: var(--muted); font-size: 13px; margin-bottom: 8px; }
+  #tierBtns { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tier-btn { display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; }
+  .tier-dot { width: 12px; height: 12px; border-radius: 50%; border: 1px solid #0006; flex: none; }
+  .preview-main { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; }
+  .icon-stage {
+    width: 190px; height: 190px; flex: none;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background:
+      conic-gradient(#403d36 90deg, #37342e 90deg 180deg, #403d36 180deg 270deg, #37342e 270deg)
+      0 0 / 16px 16px;
+  }
+  .icon-stage canvas { display: block; max-width: 168px; max-height: 168px; }
+  .meta { flex: 1; min-width: 240px; }
+  .tier-line { font-size: 20px; font-weight: 700; margin-bottom: 2px; }
+  .tier-line .hex { font-size: 14px; font-weight: 400; color: var(--muted); margin-left: 8px; }
+  .filename { font-family: ui-monospace, Consolas, monospace; color: var(--muted); margin-bottom: 12px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  .hint {
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 12px; color: var(--muted);
+    background: #23211d; border: 1px solid var(--line); border-radius: 7px;
+    padding: 8px 10px; white-space: pre-wrap; word-break: break-all;
+    min-height: 36px;
+  }
+  .strip-title { margin: 18px 0 8px; color: var(--muted); }
+  .strip { display: flex; flex-wrap: wrap; gap: 8px; }
+  .strip-item {
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    padding: 8px 6px 6px; min-width: 76px;
+    background: #23211d;
+  }
+  .strip-item.active { border-color: var(--accent); }
+  .strip-item canvas { display: block; }
+  .strip-item span { font-size: 12px; color: var(--muted); }
+  .note { margin-top: 16px; color: var(--muted); font-size: 12px; line-height: 1.7; }
+  .note code { color: #cfc9ba; }
+  .note a { color: #8ccfff; text-decoration: none; }
+  .note a:hover { text-decoration: underline; }
+  #toast {
+    position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%);
+    background: #111; border: 1px solid var(--line); color: var(--fg);
+    padding: 8px 14px; border-radius: 8px; opacity: 0; pointer-events: none;
+    transition: opacity .2s;
+  }
+  #toast.on { opacity: 1; }
+</style>
+</head>
+<body>
+<main>
+  <header class="topbar">
+    <div>
+      <h1 data-i18n="title">osu! 難度圖示產生器</h1>
+      <p class="sub" data-i18n="sub">選等第、輸入星數，或直接在光譜上點擊／拖曳 → 即時產生 osu! 難度圖示（含灰色「無難度 NA」）。</p>
+    </div>
+    <div class="seg" id="langBtns">
+      <button type="button" data-lang="zh">繁中</button>
+      <button type="button" data-lang="en">EN</button>
+    </div>
+  </header>
+
+  <section class="card">
+    <div class="row">
+      <span class="label" data-i18n="mode">模式</span>
+      <div class="seg" id="modeBtns"></div>
+    </div>
+    <div class="row">
+      <span class="label" data-i18n="colourSource">顏色來源</span>
+      <div class="seg">
+        <button id="srcStar" type="button" data-i18n="srcStar">星等 Star Rating</button>
+        <button id="srcTier" type="button" data-i18n="srcTier">等第 Tier</button>
+      </div>
+    </div>
+    <div id="starPanel">
+      <div class="row">
+        <span class="label" data-i18n="srLabel">星數</span>
+        <input id="srNumber" type="number" min="0" max="10" step="0.01" value="5.30">
+        <input id="srRange" type="range" min="0" max="10" step="0.01" value="5.30">
+      </div>
+      <canvas id="spectrumCanvas" width="1760" height="332" title="點擊或拖曳光譜，直接調整星數與顏色"></canvas>
+      <span id="srInfo"></span>
+    </div>
+    <div id="tierPanel">
+      <div id="tierBtns"></div>
+    </div>
+    <div class="row">
+      <span class="label" data-i18n="customColour">自訂顏色</span>
+      <label><input type="checkbox" id="useCustom"> <span data-i18n="overrideColour">覆蓋上述顏色</span></label>
+      <input type="color" id="customColor" value="#AAAAAA">
+    </div>
+    <div class="row">
+      <span class="label" data-i18n="outputSize">輸出尺寸</span>
+      <div class="seg" id="sizeBtns"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="preview-main">
+      <div class="icon-stage"><canvas id="mainCanvas" width="128" height="128"></canvas></div>
+      <div class="meta">
+        <div class="tier-line"><span id="tierName">—</span><span class="hex" id="hexLabel"></span></div>
+        <div class="filename" id="fileName"></div>
+        <div class="actions">
+          <button class="primary" id="downloadPng" type="button" data-i18n="downloadPng">下載 PNG</button>
+          <button id="downloadAll" type="button" data-i18n="downloadAll">下載全部等第 (ZIP)</button>
+          <button id="copyBBCode" type="button" data-i18n="copyBBCode">複製 BBCode</button>
+          <button id="copyUrl" type="button" data-i18n="copyUrl">複製圖片網址</button>
+        </div>
+        <div class="hint" id="bbcodeHint"></div>
+      </div>
+    </div>
+
+    <div class="strip-title" data-i18n="stripTitle">全部等第（點擊可選取；含灰色 NA 無難度）</div>
+    <div class="strip" id="strip"></div>
+
+    <div class="note">
+      <span data-i18n="sourceLabel">Source：</span>
+      <a href="https://github.com/ppy/osu-web/blob/master/resources/js/utils/beatmap-helper.ts" target="_blank" rel="noopener">beatmap-helper.ts</a> ·
+      <a href="https://github.com/ppy/osu-web/blob/master/resources/fonts/extra/extra.svg" target="_blank" rel="noopener">extra.svg</a> ·
+      <a href="https://github.com/ppy/osu-wiki/blob/master/wiki/shared/star-rating/spectrum.svg" target="_blank" rel="noopener">spectrum.svg</a> ·
+      <a href="https://github.com/ppy/osu-wiki/tree/master/wiki/shared/diff" target="_blank" rel="noopener">wiki diff PNG</a> ·
+      <a href="https://github.com/ppy/osu-resources" target="_blank" rel="noopener">osu-resources</a><span data-i18n="sourceSuffix">（美術，CC BY-NC 4.0）</span>
+    </div>
+  </section>
+</main>
+<div id="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  // Vector glyphs from ppy/osu-web resources/fonts/extra/extra.svg (mode-* icons, font units 1000/em).
+  const GLYPHS = {
+    o: 'M500 740q106 0 197-53 88-52 140-140 53-91 53-197t-53-197q-52-88-140-140-91-53-197-53t-197 53q-88 52-140 140-53 91-53 197t53 197q52 88 140 140 91 53 197 53z m0 80q-97 0-182-36t-150-102q-64-62-101-148t-37-184 37-182 101-150q62-64 149-101t183-37 182 36 150 102q64 62 101 149t37 183-36 182-102 150q-62 64-148 101t-184 37v0z m0-232q-64 0-119-32t-87-87-32-119 32-119 87-87 119-32 119 32 87 87 32 119-32 119-87 87-119 32z',
+    t: 'M500 650q-82 0-152-41-67-40-107-107-41-70-41-152t41-152q40-67 107-107 70-41 152-41t152 41q67 40 107 107 41 70 41 152t-41 152q-40 67-107 107-70 41-152 41z m-200-300q0 69 43 123t107 71v-388q-65 17-107 71t-43 123z m250-194v388q65-17 108-71t42-123-42-123-108-71z m-50 584q106 0 197-53 88-52 140-140 53-91 53-197t-53-197q-52-88-140-140-91-53-197-53t-197 53q-88 52-140 140-53 91-53 197t53 197q52 88 140 140 91 53 197 53z m0 80q-97 0-182-36t-150-102q-64-62-101-148t-37-184 37-182 101-150q62-64 149-101t183-37 182 36 150 102q64 62 101 149t37 183-36 182-102 150q-62 64-148 101t-184 37v0z',
+    c: 'M500 740q106 0 197-53 88-52 140-140 53-91 53-197t-53-197q-52-88-140-140-91-53-197-53t-197 53q-88 52-140 140-53 91-53 197t53 197q52 88 140 140 91 53 197 53z m0 80q-97 0-182-36t-150-102q-64-62-101-148t-37-184 37-182 101-150q62-64 149-101t183-37 182 36 150 102q64 62 101 149t37 183-36 182-102 150q-62 64-148 101t-184 37v0z m192-470q0 31-22 53t-53 22-53-22-22-53 22-53 53-22 53 22 22 53z m-174 152q0 31-22 53t-53 22-53-22-22-53 22-53 53-22 53 22 22 53z m0-304q0 31-22 53t-53 22-53-22-22-53 22-53 54-22 53 22 21 53z',
+    m: 'M500 48q-21 0-35 15t-15 35v504q0 21 15 36t35 14 36-14 14-36v-504q0-21-14-35t-36-15z m-110 192v220q0 21-14 36t-36 14-35-14-15-36v-220q0-21 15-35t35-15 36 15 14 35z m320 0v220q0 21-14 36t-36 14-35-14-15-36v-220q0-21 15-35t35-15 36 15 14 35z m-210 500q-106 0-197-53-88-52-140-140-53-91-53-197t53-197q52-88 140-140 91-53 197-53t197 53q88 52 140 140 53 91 53 197t-53 197q-52 88-140 140-91 53-197 53z m0 80q97 0 182-36t150-102q64-62 101-148t37-184-36-182-102-150q-62-64-148-101t-184-37-182 36-150 102q-64 62-101 149t-37 183 37 182 101 150q62 64 149 101t183 37v0z'
+  };
+
+  const MODES = [
+    { id: 'std',   icon: 'o', label: 'osu!',      suffix: 'o' },
+    { id: 'taiko', icon: 't', label: 'osu!taiko', suffix: 't' },
+    { id: 'catch', icon: 'c', label: 'osu!catch', suffix: 'c' },
+    { id: 'mania', icon: 'm', label: 'osu!mania', suffix: 'm' }
+  ];
+
+  const TIERS = [
+    { id: 'easy',       label: 'Easy',        color: '#4EBFFF' },
+    { id: 'normal',     label: 'Normal',      color: '#66FF91' },
+    { id: 'hard',       label: 'Hard',        color: '#F7E85D' },
+    { id: 'insane',     label: 'Insane',      color: '#FF7E68' },
+    { id: 'expert',     label: 'Expert',      color: '#FE3C71' },
+    { id: 'expertplus', label: 'Expert+',     color: '#6662DD' },
+    { id: 'na',         label: 'NA 無難度',    color: '#AAAAAA' }
+  ];
+
+  const TIER_RANGES = [
+    { id: 'easy',       label: 'Easy',    color: '#4EBFFF', from: 0,   to: 2,   range: '0.0 – 1.99★' },
+    { id: 'normal',     label: 'Normal',  color: '#66FF91', from: 2,   to: 2.7, range: '2.0 – 2.69★' },
+    { id: 'hard',       label: 'Hard',    color: '#F7E85D', from: 2.7, to: 4,   range: '2.7 – 3.99★' },
+    { id: 'insane',     label: 'Insane',  color: '#FF7E68', from: 4,   to: 5.3, range: '4.0 – 5.29★' },
+    { id: 'expert',     label: 'Expert',  color: '#FE3C71', from: 5.3, to: 6.5, range: '5.3 – 6.49★' },
+    { id: 'expertplus', label: 'Expert+', color: '#6662DD', from: 6.5, to: 9,   range: '6.5★ and above' }
+  ];
+
+  const SIZES = [16, 32, 64, 128, 256, 512];
+
+  // osu-web getDiffColour spectrum (resources/js/utils/beatmap-helper.ts)
+  const SPECTRUM = [
+    [0.1,  [0x42, 0x90, 0xFB]],
+    [1.25, [0x4F, 0xC0, 0xFF]],
+    [2.0,  [0x4F, 0xFF, 0xD5]],
+    [2.5,  [0x7C, 0xFF, 0x4F]],
+    [3.3,  [0xF6, 0xF0, 0x5C]],
+    [4.2,  [0xFF, 0x80, 0x68]],
+    [4.9,  [0xFF, 0x4E, 0x6F]],
+    [5.8,  [0xC6, 0x45, 0xB8]],
+    [6.7,  [0x65, 0x63, 0xDE]],
+    [7.7,  [0x18, 0x15, 0x8E]],
+    [9.0,  [0x00, 0x00, 0x00]]
+  ];
+
+  const toHex = (r, g, b) =>
+    '#' + [r, g, b].map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('').toUpperCase();
+
+  // d3.scaleLinear().domain(...).range(...).interpolate(d3.interpolateRgb.gamma(2.2)).clamp(true)
+  function starColour(rating) {
+    if (rating < 0.1) return '#AAAAAA';
+    if (rating >= 9) return '#000000';
+    let i = 0;
+    while (i < SPECTRUM.length - 2 && rating > SPECTRUM[i + 1][0]) i++;
+    const [t0, c0] = SPECTRUM[i];
+    const [t1, c1] = SPECTRUM[i + 1];
+    const t = (rating - t0) / (t1 - t0);
+    const g = 2.2;
+    const mix = (a, b) => {
+      const A = Math.pow(a, g);
+      return Math.pow(A + t * (Math.pow(b, g) - A), 1 / g);
+    };
+    return toHex(mix(c0[0], c1[0]), mix(c0[1], c1[1]), mix(c0[2], c1[2]));
+  }
+
+  function tierForStar(rating) {
+    if (rating < 0.1) return TIERS.find(t => t.id === 'na');
+    if (rating >= 6.5) return TIERS.find(t => t.id === 'expertplus');
+    if (rating >= 5.3) return TIERS.find(t => t.id === 'expert');
+    if (rating >= 4.0) return TIERS.find(t => t.id === 'insane');
+    if (rating >= 2.7) return TIERS.find(t => t.id === 'hard');
+    if (rating >= 2.0) return TIERS.find(t => t.id === 'normal');
+    return TIERS.find(t => t.id === 'easy');
+  }
+
+  const state = { mode: 'mania', src: 'tier', tier: 'na', sr: 5.3, size: 128, useCustom: false, custom: '#AAAAAA', lang: 'zh' };
+
+  const $ = id => document.getElementById(id);
+
+  const I18N = {
+    zh: {
+      docTitle: 'osu! 難度圖示產生器',
+      title: 'osu! 難度圖示產生器',
+      sub: '選等第、輸入星數，或直接在光譜上點擊／拖曳 → 即時產生 osu! 難度圖示（含灰色「無難度 NA」）。',
+      mode: '模式',
+      colourSource: '顏色來源',
+      srcStar: '星等 Star Rating',
+      srcTier: '等第 Tier',
+      srLabel: '星數',
+      customColour: '自訂顏色',
+      overrideColour: '覆蓋上述顏色',
+      outputSize: '輸出尺寸',
+      downloadPng: '下載 PNG',
+      downloadAll: '下載全部等第 (ZIP)',
+      copyBBCode: '複製 BBCode',
+      copyUrl: '複製圖片網址',
+      stripTitle: '全部等第（點擊可選取；含灰色 NA 無難度）',
+      sourceLabel: 'Source：',
+      sourceSuffix: '（美術，CC BY-NC 4.0）',
+      naLabel: 'NA 無難度',
+      canvasTitle: '點擊或拖曳光譜，直接調整星數與顏色',
+      copied: '已複製',
+      customSuffix: '（自訂色）',
+      hintTier: '\n（官方 wiki 原始圖示，16×16；顏色為固定等第色）',
+      hintNa: '\n（< 0.1★ → 官方灰色 NA 圖示）',
+      hintStarNoLink: '星等漸層圖示沒有官方連結；請按「下載 PNG」，上傳到圖床後用 [img]你的網址[/img] 貼到論壇。',
+      hintCustom: '\n（已使用自訂顏色，僅影響下載的 PNG）',
+      infoTier: (label, range, colour) => `等第：${label}${range ? ` · ${range}` : ''} · 顏色 ${colour}`,
+    },
+    en: {
+      docTitle: 'osu! Difficulty Icon Generator',
+      title: 'osu! Difficulty Icon Generator',
+      sub: 'Pick a tier, enter a star rating, or click / drag on the spectrum → instantly generate osu! difficulty icons (including the grey "NA" no-difficulty icon).',
+      mode: 'Mode',
+      colourSource: 'Colour source',
+      srcStar: 'Star Rating',
+      srcTier: 'Tier',
+      srLabel: 'Star rating',
+      customColour: 'Custom colour',
+      overrideColour: 'Override colour above',
+      outputSize: 'Output size',
+      downloadPng: 'Download PNG',
+      downloadAll: 'Download all tiers (ZIP)',
+      copyBBCode: 'Copy BBCode',
+      copyUrl: 'Copy image URL',
+      stripTitle: 'All tiers (click to select; includes grey NA)',
+      sourceLabel: 'Source: ',
+      sourceSuffix: ' (artwork, CC BY-NC 4.0)',
+      naLabel: 'NA',
+      canvasTitle: 'Click or drag the spectrum to set the star rating and colour',
+      copied: 'Copied',
+      customSuffix: ' (custom)',
+      hintTier: '\n(official wiki icon, 16×16; fixed tier colour)',
+      hintNa: '\n(< 0.1★ → official grey NA icon)',
+      hintStarNoLink: 'Star-gradient icons have no official link; click "Download PNG", upload it to an image host, then paste [img]your-url[/img] on the forum.',
+      hintCustom: '\n(custom colour applied; downloaded PNG only)',
+      infoTier: (label, range, colour) => `Tier: ${label}${range ? ` · ${range}` : ''} · colour ${colour}`,
+    }
+  };
+
+  const T = () => I18N[state.lang];
+  const tierLabel = t => (t.id === 'na' ? T().naLabel : t.label);
+
+  // Measure glyph bounding boxes (font coords: y up).
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  const measureSvg = document.createElementNS(SVGNS, 'svg');
+  measureSvg.setAttribute('style', 'position:absolute;left:-9999px;top:-9999px;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none');
+  document.body.appendChild(measureSvg);
+
+  const glyphs = {};
+  for (const key of Object.keys(GLYPHS)) {
+    const d = GLYPHS[key];
+    const p = document.createElementNS(SVGNS, 'path');
+    p.setAttribute('d', d);
+    measureSvg.appendChild(p);
+    const b = p.getBBox();
+    measureSvg.removeChild(p);
+    glyphs[key] = { path: new Path2D(d), bbox: { x: b.x, y: b.y, width: b.width, height: b.height } };
+  }
+
+  const PAD = 0.06;
+  function drawIcon(canvas, glyph, colour, size) {
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, size, size);
+    const inner = size * (1 - PAD * 2);
+    const b = glyph.bbox;
+    const s = inner / Math.max(b.width, b.height);
+    const w = b.width * s;
+    const h = b.height * s;
+    const ox = (size - w) / 2;
+    const oy = (size - h) / 2;
+    const top = b.y + b.height; // font coords have y pointing up
+    ctx.save();
+    ctx.translate(ox, oy);
+    ctx.scale(s, -s);
+    ctx.translate(-b.x, -top);
+    ctx.fillStyle = colour;
+    ctx.fill(glyph.path);
+    ctx.restore();
+  }
+
+  const mode = () => MODES.find(m => m.id === state.mode);
+  const tier = () => TIERS.find(t => t.id === state.tier);
+  const glyphFor = () => glyphs[mode().icon];
+
+  function currentColour() {
+    if (state.useCustom) return state.custom.toUpperCase();
+    if (state.src === 'tier') return tier().color;
+    return starColour(state.sr);
+  }
+
+  function currentTierInfo() {
+    if (state.src === 'tier') return tier();
+    return tierForStar(state.sr);
+  }
+
+  function currentFileName() {
+    const m = state.mode;
+    let base;
+    if (state.src === 'tier') base = `${m}_${state.tier}`;
+    else base = `${m}_sr${state.sr.toFixed(2)}`;
+    if (state.useCustom) base += '_custom';
+    return base + '.png';
+  }
+
+  function hasOfficialLink() {
+    return state.src === 'tier' || state.sr < 0.1;
+  }
+
+  function wikiSnippet() {
+    const id = state.src === 'tier' ? state.tier : 'na';
+    return `[img]help/wiki/shared/diff/${id}-${mode().suffix}.png[/img]`;
+  }
+
+  function wikiUrl() {
+    const id = state.src === 'tier' ? state.tier : 'na';
+    return `https://osu.ppy.sh/wiki/images/shared/diff/${id}-${mode().suffix}.png`;
+  }
+
+  function toast(msg) {
+    const el = $('toast');
+    el.textContent = msg;
+    el.classList.add('on');
+    clearTimeout(toast.t);
+    toast.t = setTimeout(() => el.classList.remove('on'), 1600);
+  }
+
+  async function copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast(T().copied);
+    } catch (e) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      toast(T().copied);
+    }
+  }
+
+  function render() {
+    const colour = currentColour();
+    drawIcon($('mainCanvas'), glyphFor(), colour, state.size);
+
+    const info = currentTierInfo();
+    let name = tierLabel(info);
+    if (state.src === 'star') name = `${state.sr.toFixed(2)}★ · ${tierLabel(info)}`;
+    if (state.useCustom) name += T().customSuffix;
+    $('tierName').textContent = name;
+    $('hexLabel').textContent = colour;
+    $('fileName').textContent = currentFileName();
+
+    const official = hasOfficialLink();
+    let hint;
+    if (official) {
+      hint = wikiSnippet() + (state.src === 'star' ? T().hintNa : T().hintTier);
+    } else {
+      hint = T().hintStarNoLink;
+    }
+    if (state.useCustom) hint += T().hintCustom;
+    $('bbcodeHint').textContent = hint;
+    $('copyBBCode').disabled = !official;
+    $('copyUrl').disabled = !official;
+
+    for (const b of $('modeBtns').children) b.classList.toggle('active', b.dataset.mode === state.mode);
+    $('srcStar').classList.toggle('active', state.src === 'star');
+    $('srcTier').classList.toggle('active', state.src === 'tier');
+    $('starPanel').classList.toggle('on', state.src === 'star');
+    $('tierPanel').classList.toggle('on', state.src === 'tier');
+    for (const b of $('tierBtns').children) b.classList.toggle('active', b.dataset.tier === state.tier);
+    for (const b of $('sizeBtns').children) b.classList.toggle('active', +b.dataset.size === state.size);
+    if (document.activeElement !== $('srNumber')) $('srNumber').value = state.sr.toFixed(2);
+    $('srRange').value = state.sr;
+    if (state.src === 'star') {
+      drawSpectrum(state.sr);
+      const sc = starColour(state.sr);
+      const sti = tierForStar(state.sr);
+      let range = '';
+      if (state.sr >= 9) range = '≥ 9★';
+      else if (state.sr >= 0.1) {
+        const band = TIER_RANGES.find(b => b.id === sti.id);
+        if (band) range = band.range;
+      }
+      $('srInfo').textContent = T().infoTier(tierLabel(sti), range, sc);
+    }
+    for (const b of $('strip').children) b.classList.toggle('active', state.src === 'tier' && b.dataset.tier === state.tier);
+  }
+
+  function buildStrip() {
+    const strip = $('strip');
+    strip.innerHTML = '';
+    for (const t of TIERS) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'strip-item';
+      btn.dataset.tier = t.id;
+      btn.title = `${tierLabel(t)} ${t.color}`;
+      const c = document.createElement('canvas');
+      drawIcon(c, glyphFor(), t.color, 48);
+      const span = document.createElement('span');
+      span.textContent = tierLabel(t);
+      btn.append(c, span);
+      btn.addEventListener('click', () => {
+        state.src = 'tier';
+        state.tier = t.id;
+        state.useCustom = false;
+        $('useCustom').checked = false;
+        render();
+      });
+      strip.appendChild(btn);
+    }
+  }
+
+  function buildControls() {
+    const modeBtns = $('modeBtns');
+    modeBtns.innerHTML = '';
+    for (const m of MODES) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = m.label;
+      b.dataset.mode = m.id;
+      b.addEventListener('click', () => { state.mode = m.id; buildStrip(); render(); });
+      modeBtns.appendChild(b);
+    }
+
+    const tierBtns = $('tierBtns');
+    tierBtns.innerHTML = '';
+    for (const t of TIERS) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'tier-btn';
+      b.dataset.tier = t.id;
+      const dot = document.createElement('span');
+      dot.className = 'tier-dot';
+      dot.style.background = t.color;
+      const label = document.createElement('span');
+      label.textContent = `${tierLabel(t)} ${t.color}`;
+      b.append(dot, label);
+      b.addEventListener('click', () => {
+        state.src = 'tier';
+        state.tier = t.id;
+        state.useCustom = false;
+        $('useCustom').checked = false;
+        render();
+      });
+      tierBtns.appendChild(b);
+    }
+
+    const sizeBtns = $('sizeBtns');
+    sizeBtns.innerHTML = '';
+    for (const s of SIZES) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = `${s}px`;
+      b.dataset.size = s;
+      b.addEventListener('click', () => { state.size = s; render(); });
+      sizeBtns.appendChild(b);
+    }
+  }
+
+  // ---- Star rating spectrum (shown in star mode) ----
+  const fmtSr = v => String(Math.round(v * 1000) / 1000);
+
+  function roundRectPath(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function bandForStar(r) {
+    if (r >= 9) return TIER_RANGES[TIER_RANGES.length - 1];
+    return TIER_RANGES.find(b => r >= b.from && r < b.to) || TIER_RANGES[TIER_RANGES.length - 1];
+  }
+
+  function drawSpectrum(rating) {
+    const canvas = $('spectrumCanvas');
+    const W = 880, H = 166, dpr = 2;
+    if (canvas.width !== W * dpr || canvas.height !== H * dpr) {
+      canvas.width = W * dpr;
+      canvas.height = H * dpr;
+    }
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+
+    const left = 44, right = W - 44, barW = right - left; // 88px per star like official spectrum.svg
+    const xOf = sr => left + (Math.max(0, Math.min(9, sr)) / 9) * barW;
+
+    const barY = 44, barH = 26;
+    ctx.font = '12px "Segoe UI", system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    for (let k = 0; k <= 9; k++) {
+      const x = left + (k / 9) * barW;
+      ctx.fillStyle = '#f1eee7';
+      ctx.fillRect(x - 0.75, barY - 12, 1.5, 8);
+      if (k <= 8) ctx.fillText(`${k}.0`, x, barY - 18);
+    }
+
+    // spectrum bar sampled with the same formula as the output colour
+    for (let x = 0; x < barW; x++) {
+      ctx.fillStyle = starColour((x / barW) * 9);
+      ctx.fillRect(left + x, barY, 1.5, barH);
+    }
+
+    // marker at the rating position
+    const xr = xOf(rating);
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.moveTo(xr, barY - 4);
+    ctx.lineTo(xr, barY + barH + 4);
+    ctx.stroke();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.75;
+    ctx.beginPath();
+    ctx.moveTo(xr, barY - 4);
+    ctx.lineTo(xr, barY + barH + 4);
+    ctx.stroke();
+
+    const badge = fmtSr(rating) + '★';
+    ctx.font = 'bold 12px "Segoe UI", system-ui, sans-serif';
+    const bw = ctx.measureText(badge).width + 14;
+    const bh = 18;
+    const bx = Math.max(0, Math.min(W - bw, xr - bw / 2));
+    const by = barY + barH + 8;
+    ctx.fillStyle = '#111111';
+    ctx.strokeStyle = '#f1eee7';
+    ctx.lineWidth = 1;
+    roundRectPath(ctx, bx, by, bw, bh, 6);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#f1eee7';
+    ctx.textAlign = 'center';
+    ctx.fillText(badge, bx + bw / 2, by + 13);
+
+    // tier bands + labels (wiki spectrum style)
+    const bandY = by + bh + 14;
+    const bandH = 12;
+    const activeBand = rating < 0.1 ? TIER_RANGES[0] : bandForStar(rating);
+    for (const b of TIER_RANGES) {
+      const x0 = xOf(b.from) + 1, x1 = xOf(b.to) - 1;
+      ctx.globalAlpha = b === activeBand ? 1 : 0.72;
+      ctx.fillStyle = b.color;
+      ctx.fillRect(x0, bandY, x1 - x0, bandH);
+      ctx.globalAlpha = 1;
+      if (b === activeBand) {
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(x0 - 0.75, bandY - 0.75, x1 - x0 + 1.5, bandH + 1.5);
+      }
+    }
+    for (const b of TIER_RANGES) {
+      const x = xOf(b.from);
+      ctx.strokeStyle = '#f1eee7';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(x, bandY - 6);
+      ctx.lineTo(x, bandY + bandH + 10);
+      ctx.stroke();
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#f1eee7';
+      ctx.font = 'bold 12.5px "Segoe UI", system-ui, sans-serif';
+      ctx.fillText(b.label, x + 3, bandY + bandH + 18);
+      ctx.fillStyle = '#a39d90';
+      ctx.font = '11px "Segoe UI", system-ui, sans-serif';
+      ctx.fillText(b.range, x + 3, bandY + bandH + 32);
+    }
+  }
+
+  // Click / drag on the spectrum bar to set the star rating (and colour) directly.
+  function bindSpectrumPointer() {
+    const canvas = $('spectrumCanvas');
+    const W = 880, left = 44, barW = W - 88;
+    const srFromEvent = ev => {
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width) return state.sr;
+      const x = ((ev.clientX - rect.left) / rect.width) * W;
+      const t = Math.max(0, Math.min(1, (x - left) / barW));
+      return Math.round(t * 900) / 100; // 0.00 – 9.00 in 0.01 steps
+    };
+    let dragging = false;
+    canvas.addEventListener('pointerdown', ev => {
+      if (ev.button !== 0) return;
+      dragging = true;
+      try { canvas.setPointerCapture(ev.pointerId); } catch (e) {}
+      state.sr = srFromEvent(ev);
+      render();
+      ev.preventDefault();
+    });
+    canvas.addEventListener('pointermove', ev => {
+      if (!dragging) return;
+      state.sr = srFromEvent(ev);
+      render();
+    });
+    const end = ev => {
+      if (!dragging) return;
+      dragging = false;
+      try { canvas.releasePointerCapture(ev.pointerId); } catch (e) {}
+    };
+    canvas.addEventListener('pointerup', end);
+    canvas.addEventListener('pointercancel', end);
+  }
+
+  // ---- PNG / ZIP export ----
+  function canvasBlob(canvas) {
+    return new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+  }
+
+  function saveBlob(blob, filename) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+
+  function crc32(bytes) {
+    let crc = 0xFFFFFFFF;
+    for (let i = 0; i < bytes.length; i++) {
+      crc ^= bytes[i];
+      for (let k = 0; k < 8; k++) crc = (crc >>> 1) ^ (0xEDB88320 & -(crc & 1));
+    }
+    return (crc ^ 0xFFFFFFFF) >>> 0;
+  }
+
+  function makeZip(entries) {
+    const enc = new TextEncoder();
+    const d = new Date();
+    const dosTime = ((d.getHours() & 0x1F) << 11) | ((d.getMinutes() & 0x3F) << 5) | ((d.getSeconds() >> 1) & 0x1F);
+    const dosDate = (((d.getFullYear() - 1980) & 0x7F) << 9) | (((d.getMonth() + 1) & 0x0F) << 5) | (d.getDate() & 0x1F);
+    const parts = [];
+    const central = [];
+    let offset = 0;
+
+    for (const e of entries) {
+      const name = enc.encode(e.name);
+      const data = e.data;
+      const crc = crc32(data);
+
+      const local = new Uint8Array(30 + name.length);
+      const lv = new DataView(local.buffer);
+      lv.setUint32(0, 0x04034b50, true);
+      lv.setUint16(4, 20, true);
+      lv.setUint16(6, 0x0800, true);
+      lv.setUint16(8, 0, true);
+      lv.setUint16(10, dosTime, true);
+      lv.setUint16(12, dosDate, true);
+      lv.setUint32(14, crc, true);
+      lv.setUint32(18, data.length, true);
+      lv.setUint32(22, data.length, true);
+      lv.setUint16(26, name.length, true);
+      lv.setUint16(28, 0, true);
+      local.set(name, 30);
+
+      parts.push(local, data);
+
+      const cd = new Uint8Array(46 + name.length);
+      const cv = new DataView(cd.buffer);
+      cv.setUint32(0, 0x02014b50, true);
+      cv.setUint16(4, 20, true);
+      cv.setUint16(6, 20, true);
+      cv.setUint16(8, 0x0800, true);
+      cv.setUint16(10, 0, true);
+      cv.setUint16(12, dosTime, true);
+      cv.setUint16(14, dosDate, true);
+      cv.setUint32(16, crc, true);
+      cv.setUint32(20, data.length, true);
+      cv.setUint32(24, data.length, true);
+      cv.setUint16(28, name.length, true);
+      cv.setUint32(42, offset, true);
+      cd.set(name, 46);
+      central.push(cd);
+
+      offset += local.length + data.length;
+    }
+
+    let cdSize = 0;
+    for (const c of central) cdSize += c.length;
+
+    const end = new Uint8Array(22);
+    const ev = new DataView(end.buffer);
+    ev.setUint32(0, 0x06054b50, true);
+    ev.setUint16(8, entries.length, true);
+    ev.setUint16(10, entries.length, true);
+    ev.setUint32(12, cdSize, true);
+    ev.setUint32(16, offset, true);
+
+    return new Blob([...parts, ...central, end], { type: 'application/zip' });
+  }
+
+  async function downloadPng() {
+    const canvas = document.createElement('canvas');
+    drawIcon(canvas, glyphFor(), currentColour(), state.size);
+    const blob = await canvasBlob(canvas);
+    saveBlob(blob, currentFileName());
+  }
+
+  async function downloadAll() {
+    const btn = $('downloadAll');
+    btn.disabled = true;
+    try {
+      const entries = [];
+      for (const t of TIERS) {
+        const canvas = document.createElement('canvas');
+        drawIcon(canvas, glyphFor(), t.color, state.size);
+        const blob = await canvasBlob(canvas);
+        entries.push({
+          name: `${state.mode}_${t.id}.png`,
+          data: new Uint8Array(await blob.arrayBuffer())
+        });
+      }
+      const zip = makeZip(entries);
+      saveBlob(zip, `osu-${state.mode}-difficulty-icons-${state.size}px.zip`);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function bind() {
+    for (const b of $('langBtns').children) {
+      b.addEventListener('click', () => {
+        if (state.lang === b.dataset.lang) return;
+        state.lang = b.dataset.lang;
+        applyLang();
+      });
+    }
+    $('srcStar').addEventListener('click', () => { state.src = 'star'; render(); });
+    $('srcTier').addEventListener('click', () => { state.src = 'tier'; render(); });
+
+    const onSr = v => {
+      if (!Number.isFinite(v)) return;
+      state.sr = Math.max(0, Math.min(10, v));
+      render();
+    };
+    $('srRange').addEventListener('input', e => {
+      onSr(parseFloat(e.target.value));
+      $('srNumber').value = state.sr.toFixed(2);
+    });
+    $('srNumber').addEventListener('input', e => onSr(parseFloat(e.target.value)));
+    $('srNumber').addEventListener('blur', () => { $('srNumber').value = state.sr.toFixed(2); });
+
+    $('useCustom').addEventListener('change', e => {
+      state.useCustom = e.target.checked;
+      if (state.useCustom) {
+        state.custom = currentColour();
+        $('customColor').value = state.custom.toLowerCase();
+      }
+      render();
+    });
+    $('customColor').addEventListener('input', e => {
+      state.custom = e.target.value.toUpperCase();
+      state.useCustom = true;
+      $('useCustom').checked = true;
+      render();
+    });
+
+    $('downloadPng').addEventListener('click', downloadPng);
+    $('downloadAll').addEventListener('click', downloadAll);
+    $('copyBBCode').addEventListener('click', () => { if (hasOfficialLink()) copyText(wikiSnippet()); });
+    $('copyUrl').addEventListener('click', () => { if (hasOfficialLink()) copyText(wikiUrl()); });
+  }
+
+  function applyLang() {
+    const l = T();
+    document.documentElement.lang = state.lang === 'zh' ? 'zh-Hant' : 'en';
+    document.title = l.docTitle;
+    for (const el of document.querySelectorAll('[data-i18n]')) {
+      const key = el.dataset.i18n;
+      if (typeof l[key] === 'string') el.textContent = l[key];
+    }
+    $('spectrumCanvas').title = l.canvasTitle;
+    for (const b of $('langBtns').children) b.classList.toggle('active', b.dataset.lang === state.lang);
+    buildControls();
+    buildStrip();
+    render();
+    try { localStorage.setItem('osu-diff-icon.lang', state.lang); } catch (e) {}
+  }
+
+  try {
+    const saved = localStorage.getItem('osu-diff-icon.lang');
+    if (saved === 'en' || saved === 'zh') state.lang = saved;
+  } catch (e) {}
+
+  buildControls();
+  buildStrip();
+  bind();
+  bindSpectrumPointer();
+  applyLang();
+  window.__iconGen = { state, starColour, tierForStar, drawIcon, glyphs, makeZip, TIERS, TIER_RANGES, MODES, applyLang };
+})();
+</script>
+</body>
+</html>

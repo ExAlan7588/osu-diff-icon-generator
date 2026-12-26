@@ -1,0 +1,61 @@
+[English](README.md) | **繁體中文**
+
+# osu! 難度圖示產生器
+
+**[開啟產生器 →](https://exalan7588.github.io/osu-diff-icon-generator/)**
+
+單一 HTML 檔、可離線使用的網頁工具，能為四種模式（osu!、osu!taiko、osu!catch、osu!mania）產生 osu! 難度圖示。圖形採用官方 osu-web 向量字形，顏色採用官方星等漸層公式，並包含灰色 `NA`（無難度）圖示。
+
+![預覽](docs/screenshot-zh.png)
+
+## 功能
+
+- **四種遊戲模式** — osu!、osu!taiko、osu!catch、osu!mania。
+- **以星等選色** — 直接輸入星數（0.00–9.00+）、拖動滑桿，或**在光譜條上點擊／拖曳**。顏色依 osu-web `getDiffColour()`；`< 0.1★` 顯示灰色 `#AAAAAA` NA 圖示，`≥ 9★` 為黑色 `#000000`。
+- **以等第選色** — Easy / Normal / Hard / Insane / Expert / Expert+ / NA，一鍵選取。
+- **自訂顏色覆蓋** — 任意 HEX 顏色。
+- **輸出** — 16 / 32 / 64 / 128 / 256 / 512 px 透明 PNG，或一次下載全部七個等第的 ZIP。
+- **論壇輔助** — 等第／NA 圖示可複製官方 osu! wiki BBCode 或圖片網址（星等漸層圖示沒有官方連結，工具會提示你下載 PNG 後自行上傳）。
+- **雙語介面** — 繁體中文／English 切換，設定存在 `localStorage`。
+- **零依賴** — 不需建置、不連網、不追蹤；直接用瀏覽器開啟本機檔案即可。
+
+## 使用方式
+
+- **線上使用：**<https://exalan7588.github.io/osu-diff-icon-generator/>
+- **離線使用：**下載 [`index.html`](index.html) 後用瀏覽器開啟（雙擊即可）。
+
+## 等第顏色與區間
+
+| 等第 | 顏色 | 星數區間 |
+| --- | --- | --- |
+| Easy | `#4EBFFF` | 0.0 – 1.99★ |
+| Normal | `#66FF91` | 2.0 – 2.69★ |
+| Hard | `#F7E85D` | 2.7 – 3.99★ |
+| Insane | `#FF7E68` | 4.0 – 5.29★ |
+| Expert | `#FE3C71` | 5.3 – 6.49★ |
+| Expert+ | `#6662DD` | 6.5★ 以上 |
+| NA（無難度） | `#AAAAAA` | `< 0.1★`（以及未評定地圖） |
+
+星等顏色依 osu-web `getDiffColour()`：domain `[0.1, 1.25, 2, 2.5, 3.3, 4.2, 4.9, 5.8, 6.7, 7.7, 9]`、色停點 `#4290FB`、`#4FC0FF`、`#4FFFD5`、`#7CFF4F`、`#F6F05C`、`#FF8068`、`#FF4E6F`、`#C645B8`、`#6563DE`、`#18158E`、`#000000`，以 gamma 2.2 在 RGB 空間內插。`< 0.1★` → `#AAAAAA`、`≥ 9★` → `#000000`。
+
+## 部署到 GitHub Pages
+
+本倉庫直接從 `main` 分支根目錄發佈，入口為 `index.html`。
+
+若要在其他 fork 上重新啟用：**Settings → Pages → Build and deployment** → Source 選 **Deploy from a branch** → Branch **`main`** / **`/ (root)`**。
+
+## 來源
+
+- [beatmap-helper.ts](https://github.com/ppy/osu-web/blob/master/resources/js/utils/beatmap-helper.ts) — `getDiffColour()` 公式（osu-web）
+- [extra.svg](https://github.com/ppy/osu-web/blob/master/resources/fonts/extra/extra.svg) — `mode-osu`、`mode-taiko`、`mode-ctb`、`mode-mania` 向量字形（osu-web）
+- [spectrum.svg](https://github.com/ppy/osu-wiki/blob/master/wiki/shared/star-rating/spectrum.svg) — 星等光譜參考（osu! wiki）
+- [wiki diff PNG](https://github.com/ppy/osu-wiki/tree/master/wiki/shared/diff) — 官方 16×16 等第圖示（osu! wiki）
+- [osu-resources](https://github.com/ppy/osu-resources) — osu! 美術素材
+
+## 授權
+
+- 本倉庫**原創程式碼**（`index.html` 中的介面、canvas 繪製與輸出邏輯）採用 [MIT License](LICENSE)。
+- **內嵌的第三方素材不屬於 MIT：**
+  - osu! 圖示字形（`mode-*`）來自 [ppy/osu-web](https://github.com/ppy/osu-web) — AGPL-3.0-or-later。
+  - 等第顏色、星等色表／光譜與官方 16×16 圖示來自 [osu! wiki](https://github.com/ppy/osu-wiki) 與 [ppy/osu-resources](https://github.com/ppy/osu-resources) — [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)，需標示來源、非商業使用。
+- osu! 為 ppy Pty Ltd 的商標；本工具為粉絲製作，與 ppy 無關亦未經背書。
