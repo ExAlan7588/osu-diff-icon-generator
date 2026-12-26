@@ -39,6 +39,7 @@
   }
   .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
   .row:last-child { margin-bottom: 0; }
+  .row.disabled { opacity: .45; pointer-events: none; }
   .label { width: 82px; color: var(--muted); flex: none; }
   .seg { display: flex; flex-wrap: wrap; gap: 6px; }
   button {
@@ -82,6 +83,7 @@
       0 0 / 16px 16px;
   }
   .icon-stage canvas { display: block; max-width: 168px; max-height: 168px; }
+  .icon-stage img { display: none; width: 128px; height: 128px; max-width: 168px; max-height: 168px; }
   .meta { flex: 1; min-width: 240px; }
   .tier-line { font-size: 20px; font-weight: 700; margin-bottom: 2px; }
   .tier-line .hex { font-size: 14px; font-weight: 400; color: var(--muted); margin-left: 8px; }
@@ -136,10 +138,11 @@
       <div class="seg" id="modeBtns"></div>
     </div>
     <div class="row">
-      <span class="label" data-i18n="colourSource">顏色來源</span>
+      <span class="label" data-i18n="colourSource">來源</span>
       <div class="seg">
         <button id="srcStar" type="button" data-i18n="srcStar">星等 Star Rating</button>
         <button id="srcTier" type="button" data-i18n="srcTier">等第 Tier</button>
+        <button id="srcHz" type="button" data-i18n="srcHz">hiderikzki 圖示</button>
       </div>
     </div>
     <div id="starPanel">
@@ -154,7 +157,7 @@
     <div id="tierPanel">
       <div id="tierBtns"></div>
     </div>
-    <div class="row">
+    <div class="row" id="customRow">
       <span class="label" data-i18n="customColour">自訂顏色</span>
       <label><input type="checkbox" id="useCustom"> <span data-i18n="overrideColour">覆蓋上述顏色</span></label>
       <input type="color" id="customColor" value="#AAAAAA">
@@ -167,7 +170,7 @@
 
   <section class="card">
     <div class="preview-main">
-      <div class="icon-stage"><canvas id="mainCanvas" width="128" height="128"></canvas></div>
+      <div class="icon-stage"><canvas id="mainCanvas" width="128" height="128"></canvas><img id="hzPreview" alt=""></div>
       <div class="meta">
         <div class="tier-line"><span id="tierName">—</span><span class="hex" id="hexLabel"></span></div>
         <div class="filename" id="fileName"></div>
@@ -190,7 +193,8 @@
       <a href="https://github.com/ppy/osu-web/blob/master/resources/fonts/extra/extra.svg" target="_blank" rel="noopener">extra.svg</a> ·
       <a href="https://github.com/ppy/osu-wiki/blob/master/wiki/shared/star-rating/spectrum.svg" target="_blank" rel="noopener">spectrum.svg</a> ·
       <a href="https://github.com/ppy/osu-wiki/tree/master/wiki/shared/diff" target="_blank" rel="noopener">wiki diff PNG</a> ·
-      <a href="https://github.com/ppy/osu-resources" target="_blank" rel="noopener">osu-resources</a><span data-i18n="sourceSuffix">（美術，CC BY-NC 4.0）</span><br>
+      <a href="https://github.com/ppy/osu-resources" target="_blank" rel="noopener">osu-resources</a><span data-i18n="sourceSuffix">（美術，CC BY-NC 4.0）</span> ·
+      <a href="https://github.com/hiderikzki/osu-difficulty-icons" target="_blank" rel="noopener">hiderikzki icons</a><span data-i18n="sourceHzSuffix">（GPL-3.0）</span><br>
       <span data-i18n="aiNote">本專案由 AI 協助開發</span>
     </div>
   </section>
@@ -210,10 +214,10 @@
   };
 
   const MODES = [
-    { id: 'std',   icon: 'o', label: 'osu!',      suffix: 'o' },
-    { id: 'taiko', icon: 't', label: 'osu!taiko', suffix: 't' },
-    { id: 'catch', icon: 'c', label: 'osu!catch', suffix: 'c' },
-    { id: 'mania', icon: 'm', label: 'osu!mania', suffix: 'm' }
+    { id: 'std',   icon: 'o', label: 'osu!',      suffix: 'o', hz: 'std' },
+    { id: 'taiko', icon: 't', label: 'osu!taiko', suffix: 't', hz: 'taiko' },
+    { id: 'catch', icon: 'c', label: 'osu!catch', suffix: 'c', hz: 'ctb' },
+    { id: 'mania', icon: 'm', label: 'osu!mania', suffix: 'm', hz: 'mania' }
   ];
 
   const TIERS = [
@@ -292,9 +296,10 @@
       title: 'osu! 難度圖示產生器',
       sub: '選等第、輸入星數，或直接在光譜上點擊／拖曳 → 即時產生 osu! 難度圖示（含灰色「無難度 NA」）。',
       mode: '模式',
-      colourSource: '顏色來源',
+      colourSource: '來源',
       srcStar: '星等 Star Rating',
       srcTier: '等第 Tier',
+      srcHz: 'hiderikzki 圖示',
       srLabel: '星數',
       customColour: '自訂顏色',
       overrideColour: '覆蓋上述顏色',
@@ -313,18 +318,24 @@
       customSuffix: '（自訂色）',
       hintTier: '\n（官方 wiki 原始圖示，16×16；顏色為固定等第色）',
       hintNa: '\n（< 0.1★ → 官方灰色 NA 圖示）',
-      hintStarNoLink: '星等漸層圖示沒有官方連結；請按「下載 PNG」，上傳到圖床後用 [img]你的網址[/img] 貼到論壇。',
+      hintStarNoLink: '星等漸層圖示沒有官方連結；請按「下載 PNG」上傳到圖床，或改用「hiderikzki 圖示」來源直接取得現成網址。',
       hintCustom: '\n（已使用自訂顏色，僅影響下載的 PNG）',
       infoTier: (label, range, colour) => `等第：${label}${range ? ` · ${range}` : ''} · 顏色 ${colour}`,
+      sourceHzSuffix: '（GPL-3.0）',
+      infoHz: (rating, tier, range) => `hiderikzki：${rating}★ · ${tier}${range ? ` · ${range}` : ''}`,
+      hzNameSuffix: '（hiderikzki）',
+      hintHz: '\n（來源：hiderikzki/osu-difficulty-icons，GPL-3.0；可直接貼論壇，免上傳圖床）',
+      downloadFailed: '下載失敗，請檢查網路連線',
     },
     en: {
       docTitle: 'osu! Difficulty Icon Generator',
       title: 'osu! Difficulty Icon Generator',
       sub: 'Pick a tier, enter a star rating, or click / drag on the spectrum → instantly generate osu! difficulty icons (including the grey "NA" no-difficulty icon).',
       mode: 'Mode',
-      colourSource: 'Colour source',
+      colourSource: 'Source',
       srcStar: 'Star Rating',
       srcTier: 'Tier',
+      srcHz: 'hiderikzki icons',
       srLabel: 'Star rating',
       customColour: 'Custom colour',
       overrideColour: 'Override colour above',
@@ -343,9 +354,14 @@
       customSuffix: ' (custom)',
       hintTier: '\n(official wiki icon, 16×16; fixed tier colour)',
       hintNa: '\n(< 0.1★ → official grey NA icon)',
-      hintStarNoLink: 'Star-gradient icons have no official link; click "Download PNG", upload it to an image host, then paste [img]your-url[/img] on the forum.',
+      hintStarNoLink: 'Star-gradient icons have no official link; click "Download PNG" and upload it to an image host, or switch to the "hiderikzki icons" source for ready-hosted URLs.',
       hintCustom: '\n(custom colour applied; downloaded PNG only)',
       infoTier: (label, range, colour) => `Tier: ${label}${range ? ` · ${range}` : ''} · colour ${colour}`,
+      sourceHzSuffix: ' (GPL-3.0)',
+      infoHz: (rating, tier, range) => `hiderikzki: ${rating}★ · ${tier}${range ? ` · ${range}` : ''}`,
+      hzNameSuffix: ' (hiderikzki)',
+      hintHz: '\n(source: hiderikzki/osu-difficulty-icons, GPL-3.0; paste directly on the forum, no image host needed)',
+      downloadFailed: 'Download failed — check your network connection',
     }
   };
 
@@ -397,6 +413,7 @@
   const glyphFor = () => glyphs[mode().icon];
 
   function currentColour() {
+    if (state.src === 'hz') return starColour(state.sr);
     if (state.useCustom) return state.custom.toUpperCase();
     if (state.src === 'tier') return tier().color;
     return starColour(state.sr);
@@ -409,6 +426,9 @@
 
   function currentFileName() {
     const m = state.mode;
+    if (state.src === 'hz') {
+      return `${m}_sr${state.sr.toFixed(1)}${state.size === 32 ? '@2x' : ''}.png`;
+    }
     let base;
     if (state.src === 'tier') base = `${m}_${state.tier}`;
     else base = `${m}_sr${state.sr.toFixed(2)}`;
@@ -416,8 +436,14 @@
     return base + '.png';
   }
 
-  function hasOfficialLink() {
-    return state.src === 'tier' || state.sr < 0.1;
+  // hiderikzki/osu-difficulty-icons: pre-rendered star-gradient icons (0.1★ steps, 0.1–9.0), GPL-3.0.
+  function hzUrl(at2x) {
+    const r = state.sr.toFixed(1);
+    return `https://raw.githubusercontent.com/hiderikzki/osu-difficulty-icons/main/rendered/${mode().hz}/stars_${r}${at2x ? '@2x' : ''}.png`;
+  }
+
+  function canCopyLink() {
+    return state.src === 'tier' || state.src === 'hz' || state.sr < 0.1;
   }
 
   function wikiSnippet() {
@@ -429,6 +455,24 @@
     const id = state.src === 'tier' ? state.tier : 'na';
     return `https://osu.ppy.sh/wiki/images/shared/diff/${id}-${mode().suffix}.png`;
   }
+
+  function linkSnippet() {
+    if (state.src === 'hz') return `[img]${hzUrl(state.size === 32)}[/img]`;
+    return wikiSnippet();
+  }
+
+  function linkUrl() {
+    if (state.src === 'hz') return hzUrl(state.size === 32);
+    return wikiUrl();
+  }
+
+  function clampSr(v) {
+    if (!Number.isFinite(v)) return state.sr;
+    if (state.src === 'hz') return Math.round(Math.max(0.1, Math.min(9, v)) * 10) / 10;
+    return Math.max(0, Math.min(10, v));
+  }
+
+  const fmtSrDisplay = () => (state.src === 'hz' ? state.sr.toFixed(1) : state.sr.toFixed(2));
 
   function toast(msg) {
     const el = $('toast');
@@ -454,49 +498,74 @@
   }
 
   function render() {
+    const isHz = state.src === 'hz';
     const colour = currentColour();
-    drawIcon($('mainCanvas'), glyphFor(), colour, state.size);
+    if (isHz) {
+      $('mainCanvas').style.display = 'none';
+      const img = $('hzPreview');
+      const url = hzUrl(true);
+      if (img.dataset.src !== url) { img.src = url; img.dataset.src = url; }
+      img.alt = `${state.sr.toFixed(1)}★`;
+      img.style.display = 'block';
+    } else {
+      $('hzPreview').style.display = 'none';
+      $('mainCanvas').style.display = 'block';
+      drawIcon($('mainCanvas'), glyphFor(), colour, state.size);
+    }
 
     const info = currentTierInfo();
     let name = tierLabel(info);
     if (state.src === 'star') name = `${state.sr.toFixed(2)}★ · ${tierLabel(info)}`;
-    if (state.useCustom) name += T().customSuffix;
+    else if (isHz) name = `${state.sr.toFixed(1)}★ · ${tierLabel(info)}${T().hzNameSuffix}`;
+    if (state.useCustom && !isHz) name += T().customSuffix;
     $('tierName').textContent = name;
-    $('hexLabel').textContent = colour;
+    $('hexLabel').textContent = isHz ? '' : colour;
     $('fileName').textContent = currentFileName();
 
-    const official = hasOfficialLink();
+    const canCopy = canCopyLink();
     let hint;
-    if (official) {
-      hint = wikiSnippet() + (state.src === 'star' ? T().hintNa : T().hintTier);
-    } else {
-      hint = T().hintStarNoLink;
-    }
+    if (isHz) hint = linkSnippet() + T().hintHz;
+    else if (state.src === 'tier') hint = wikiSnippet() + T().hintTier;
+    else if (state.sr < 0.1) hint = wikiSnippet() + T().hintNa;
+    else hint = T().hintStarNoLink;
     if (state.useCustom) hint += T().hintCustom;
     $('bbcodeHint').textContent = hint;
-    $('copyBBCode').disabled = !official;
-    $('copyUrl').disabled = !official;
+    $('copyBBCode').disabled = !canCopy;
+    $('copyUrl').disabled = !canCopy;
+    $('downloadAll').disabled = isHz;
+    $('customRow').classList.toggle('disabled', isHz);
+    $('useCustom').disabled = isHz;
+    $('customColor').disabled = isHz;
 
     for (const b of $('modeBtns').children) b.classList.toggle('active', b.dataset.mode === state.mode);
     $('srcStar').classList.toggle('active', state.src === 'star');
     $('srcTier').classList.toggle('active', state.src === 'tier');
-    $('starPanel').classList.toggle('on', state.src === 'star');
+    $('srcHz').classList.toggle('active', isHz);
+    $('starPanel').classList.toggle('on', state.src !== 'tier');
     $('tierPanel').classList.toggle('on', state.src === 'tier');
     for (const b of $('tierBtns').children) b.classList.toggle('active', b.dataset.tier === state.tier);
     for (const b of $('sizeBtns').children) b.classList.toggle('active', +b.dataset.size === state.size);
-    if (document.activeElement !== $('srNumber')) $('srNumber').value = state.sr.toFixed(2);
+    $('srNumber').min = isHz ? '0.1' : '0';
+    $('srNumber').max = isHz ? '9' : '10';
+    $('srNumber').step = isHz ? '0.1' : '0.01';
+    $('srRange').min = isHz ? '0.1' : '0';
+    $('srRange').max = isHz ? '9' : '10';
+    $('srRange').step = isHz ? '0.1' : '0.01';
+    if (document.activeElement !== $('srNumber')) $('srNumber').value = fmtSrDisplay();
     $('srRange').value = state.sr;
-    if (state.src === 'star') {
+    if (state.src === 'star' || isHz) {
       drawSpectrum(state.sr);
       const sc = starColour(state.sr);
       const sti = tierForStar(state.sr);
-      let range = '';
-      if (state.sr >= 9) range = '≥ 9★';
-      else if (state.sr >= 0.1) {
-        const band = TIER_RANGES.find(b => b.id === sti.id);
-        if (band) range = band.range;
+      const band = TIER_RANGES.find(b => b.id === sti.id);
+      if (isHz) {
+        $('srInfo').textContent = T().infoHz(state.sr.toFixed(1), tierLabel(sti), band ? band.range : '');
+      } else {
+        let range = '';
+        if (state.sr >= 9) range = '≥ 9★';
+        else if (state.sr >= 0.1 && band) range = band.range;
+        $('srInfo').textContent = T().infoTier(tierLabel(sti), range, sc);
       }
-      $('srInfo').textContent = T().infoTier(tierLabel(sti), range, sc);
     }
     for (const b of $('strip').children) b.classList.toggle('active', state.src === 'tier' && b.dataset.tier === state.tier);
   }
@@ -520,6 +589,7 @@
         state.tier = t.id;
         state.useCustom = false;
         $('useCustom').checked = false;
+        buildControls();
         render();
       });
       strip.appendChild(btn);
@@ -563,10 +633,11 @@
 
     const sizeBtns = $('sizeBtns');
     sizeBtns.innerHTML = '';
-    for (const s of SIZES) {
+    const sizes = state.src === 'hz' ? [16, 32] : SIZES;
+    for (const s of sizes) {
       const b = document.createElement('button');
       b.type = 'button';
-      b.textContent = `${s}px`;
+      b.textContent = state.src === 'hz' && s === 32 ? '32px (@2x)' : `${s}px`;
       b.dataset.size = s;
       b.addEventListener('click', () => { state.size = s; render(); });
       sizeBtns.appendChild(b);
@@ -703,13 +774,13 @@
       if (ev.button !== 0) return;
       dragging = true;
       try { canvas.setPointerCapture(ev.pointerId); } catch (e) {}
-      state.sr = srFromEvent(ev);
+      state.sr = clampSr(srFromEvent(ev));
       render();
       ev.preventDefault();
     });
     canvas.addEventListener('pointermove', ev => {
       if (!dragging) return;
-      state.sr = srFromEvent(ev);
+      state.sr = clampSr(srFromEvent(ev));
       render();
     });
     const end = ev => {
@@ -811,6 +882,17 @@
   }
 
   async function downloadPng() {
+    if (state.src === 'hz') {
+      try {
+        const res = await fetch(hzUrl(state.size === 32));
+        if (!res.ok) throw new Error(String(res.status));
+        const blob = await res.blob();
+        saveBlob(blob, currentFileName());
+      } catch (e) {
+        toast(T().downloadFailed);
+      }
+      return;
+    }
     const canvas = document.createElement('canvas');
     drawIcon(canvas, glyphFor(), currentColour(), state.size);
     const blob = await canvasBlob(canvas);
@@ -846,20 +928,32 @@
         applyLang();
       });
     }
-    $('srcStar').addEventListener('click', () => { state.src = 'star'; render(); });
-    $('srcTier').addEventListener('click', () => { state.src = 'tier'; render(); });
+    const setSrc = src => {
+      state.src = src;
+      if (src === 'hz') {
+        state.useCustom = false;
+        $('useCustom').checked = false;
+        state.sr = clampSr(state.sr);
+        if (![16, 32].includes(state.size)) state.size = 32;
+      }
+      buildControls();
+      render();
+    };
+    $('srcStar').addEventListener('click', () => setSrc('star'));
+    $('srcTier').addEventListener('click', () => setSrc('tier'));
+    $('srcHz').addEventListener('click', () => setSrc('hz'));
 
     const onSr = v => {
       if (!Number.isFinite(v)) return;
-      state.sr = Math.max(0, Math.min(10, v));
+      state.sr = clampSr(v);
       render();
     };
     $('srRange').addEventListener('input', e => {
       onSr(parseFloat(e.target.value));
-      $('srNumber').value = state.sr.toFixed(2);
+      if (document.activeElement !== $('srNumber')) $('srNumber').value = fmtSrDisplay();
     });
     $('srNumber').addEventListener('input', e => onSr(parseFloat(e.target.value)));
-    $('srNumber').addEventListener('blur', () => { $('srNumber').value = state.sr.toFixed(2); });
+    $('srNumber').addEventListener('blur', () => { $('srNumber').value = fmtSrDisplay(); });
 
     $('useCustom').addEventListener('change', e => {
       state.useCustom = e.target.checked;
@@ -878,8 +972,8 @@
 
     $('downloadPng').addEventListener('click', downloadPng);
     $('downloadAll').addEventListener('click', downloadAll);
-    $('copyBBCode').addEventListener('click', () => { if (hasOfficialLink()) copyText(wikiSnippet()); });
-    $('copyUrl').addEventListener('click', () => { if (hasOfficialLink()) copyText(wikiUrl()); });
+    $('copyBBCode').addEventListener('click', () => { if (canCopyLink()) copyText(linkSnippet()); });
+    $('copyUrl').addEventListener('click', () => { if (canCopyLink()) copyText(linkUrl()); });
   }
 
   function applyLang() {
@@ -908,7 +1002,7 @@
   bind();
   bindSpectrumPointer();
   applyLang();
-  window.__iconGen = { state, starColour, tierForStar, drawIcon, glyphs, makeZip, TIERS, TIER_RANGES, MODES, applyLang };
+  window.__iconGen = { state, starColour, tierForStar, drawIcon, glyphs, makeZip, TIERS, TIER_RANGES, MODES, applyLang, hzUrl, clampSr };
 })();
 </script>
 </body>

@@ -11,18 +11,21 @@ A single-file, offline-capable web tool that generates osu! difficulty icons for
 ## Features
 
 - **Four game modes** — osu!, osu!taiko, osu!catch, osu!mania.
-- **Colour by star rating** — type a rating (0.00–9.00+), use the slider, or **click / drag directly on the spectrum bar**. Colours follow osu-web's `getDiffColour()`; `< 0.1★` renders the grey `#AAAAAA` NA icon, `≥ 9★` is black `#000000`.
-- **Colour by tier** — Easy / Normal / Hard / Insane / Expert / Expert+ / NA, one click each.
-- **Custom colour override** — any hex colour.
-- **Export** — transparent PNG at 16 / 32 / 64 / 128 / 256 / 512 px, or a ZIP containing all seven tiers.
-- **Forum helpers** — copy the official osu! wiki BBCode or image URL for tier / NA icons (star-gradient icons have no official URL, so the tool asks you to download & host the PNG instead).
+- **Three sources** — Star Rating (generated gradient), Tier (official wiki icons) or **hiderikzki icons** (pre-rendered hosted 16 / 32 px icons, 0.1★ steps).
+- **Source: Star Rating** — type a rating (0.00–9.00+), use the slider, or **click / drag directly on the spectrum bar**. Colours follow osu-web's `getDiffColour()`; `< 0.1★` renders the grey `#AAAAAA` NA icon, `≥ 9★` is black `#000000`. Downloaded PNGs need an image host before they can be pasted on the forum.
+- **Source: Tier** — Easy / Normal / Hard / Insane / Expert / Expert+ / NA, one click each; links use the official 16×16 wiki PNGs.
+- **Source: hiderikzki icons** — 0.1–9.0 in 0.1★ steps from [hiderikzki/osu-difficulty-icons](https://github.com/hiderikzki/osu-difficulty-icons) (GPL-3.0), in 16 px or 32 px (`@2x`). The icon is hotlinked from their GitHub, so the copied BBCode / URL works on the forum without an image host. (No grey NA icon; use the Tier source for NA.)
+- **Custom colour override** — any hex colour (generated sources only).
+- **Export** — transparent PNG at 16 / 32 / 64 / 128 / 256 / 512 px (hiderikzki source: 16 / 32 px), or a ZIP containing all seven tiers (generated sources).
+- **Forum helpers** — copy BBCode or image URL: official wiki links for Tier / NA, hiderikzki raw links for the hiderikzki source. Generated star-gradient icons have no official link.
 - **Bilingual UI** — 繁體中文 / English toggle, remembered in `localStorage`.
-- **Zero dependencies** — no build step, no network requests, no tracking; works straight from a local file.
+- **Zero dependencies** — no build step, no tracking; generated sources work offline, and the hiderikzki source simply loads icons from GitHub.
 
 ## Usage
 
 - **Online:** <https://exalan7588.github.io/osu-diff-icon-generator/>
 - **Offline:** download [`index.html`](index.html) and open it in any modern browser (double-click).
+- **Posting on the osu! forum:** Tier / NA icons and the hiderikzki source give copy-ready BBCode / URLs. Icons generated from the Star Rating source must be uploaded to an image host first (or pick the hiderikzki source for already-hosted star-gradient icons).
 
 ## Tier colours and ranges
 
@@ -51,6 +54,7 @@ To re-enable it on another fork: **Settings → Pages → Build and deployment**
 - [spectrum.svg](https://github.com/ppy/osu-wiki/blob/master/wiki/shared/star-rating/spectrum.svg) — star-rating spectrum reference (osu! wiki)
 - [wiki diff PNG](https://github.com/ppy/osu-wiki/tree/master/wiki/shared/diff) — official 16×16 tier icons (osu! wiki)
 - [osu-resources](https://github.com/ppy/osu-resources) — osu! artwork
+- [hiderikzki/osu-difficulty-icons](https://github.com/hiderikzki/osu-difficulty-icons) — pre-rendered star-gradient icons for the optional hiderikzki source (hotlinked from GitHub, GPL-3.0)
 
 ## AI disclosure
 
@@ -62,4 +66,5 @@ This project was built with AI assistance: the code, icon rendering, colour look
 - **Embedded third-party assets are not covered by MIT:**
   - osu! icon glyphs (`mode-*`) from [ppy/osu-web](https://github.com/ppy/osu-web) — AGPL-3.0-or-later.
   - Tier colours, the star-rating colour table / spectrum and the official 16×16 icons from the [osu! wiki](https://github.com/ppy/osu-wiki) and [ppy/osu-resources](https://github.com/ppy/osu-resources) — [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). Keep attribution and use them non-commercially.
+  - hiderikzki icons are not included in this repository; the page only links to / fetches them at runtime from [hiderikzki/osu-difficulty-icons](https://github.com/hiderikzki/osu-difficulty-icons) (GPL-3.0).
 - osu! is a trademark of ppy Pty Ltd. This is a fan-made tool and is not affiliated with or endorsed by ppy.
